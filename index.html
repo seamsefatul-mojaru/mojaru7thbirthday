@@ -19,8 +19,8 @@
 <p class="muted">JPG, PNG বা WebP ছবি ব্যবহার করুন। সর্বোচ্চ ২০ MB।</p>
 <label class="button">ছবি আপলোড করুন<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <div class="zoom-head"><label for="zoom">ছবির আকার</label><output id="zoomValue" for="zoom">100%</output></div>
-<input id="zoom" type="range" min="-100" max="100" step="1" value="0" aria-label="ছবির Zoom" disabled>
-<div class="zoom-labels"><span>− ছোট</span><span>স্বাভাবিক</span><span>বড় +</span></div>
+<input id="zoom" type="range" min="50" max="150" step="1" value="100" aria-label="ছবির Zoom" disabled>
+<div class="zoom-labels"><span>৫০% · ছোট</span><span>১০০% · স্বাভাবিক</span><span>১৫০% · বড়</span></div>
 <button id="reset" class="button secondary" disabled>অবস্থান ঠিক করুন</button>
 <button id="save" class="button download" disabled>HD ছবি ডাউনলোড</button>
 <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -78,7 +78,7 @@ function draw(){
  if(frame.complete&&frame.naturalWidth)ctx.drawImage(frame,0,0,S,S);
 }
 function center(){
- scale=1;zoom.value=0;document.getElementById("zoomValue").textContent="100%";zoom.setAttribute("aria-valuetext","100%");
+ scale=1;zoom.value=100;document.getElementById("zoomValue").textContent="100%";zoom.setAttribute("aria-valuetext","100%");
  if(photo){x=(S-photo.naturalWidth*base())/2;y=(S-photo.naturalHeight*base())/2;clamp()}
  draw();
 }
@@ -95,7 +95,7 @@ file.addEventListener('change',async()=>{
 zoom.addEventListener('input',()=>{
  if(!photo)return;
  const old=scale,v=Number(zoom.value);
- scale=v<0?Math.pow(.35,-v/100):Math.pow(2.5,v/100);
+ scale=v/100;
  const percent=Math.round(scale*100)+'%';
  document.getElementById('zoomValue').textContent=percent;zoom.setAttribute('aria-valuetext',percent);
  const ratio=scale/old;x=S/2-(S/2-x)*ratio;y=S/2-(S/2-y)*ratio;draw();
