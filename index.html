@@ -6,6 +6,7 @@
 <title>Mojaru Anniversary | Photo Frame</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f0fc;color:#29164c;font-family:system-ui,"Noto Sans Bengali",sans-serif}main{max-width:980px;margin:auto;padding:25px 16px 40px}header{text-align:center;margin:0 0 22px}.tag{display:inline-block;background:#e6dcff;color:#5229a0;border-radius:30px;padding:6px 15px;font-weight:700;font-size:14px}h1{font-size:clamp(25px,4vw,40px);margin:12px 0 3px;line-height:1.25}p{margin:6px 0;line-height:1.6}.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(235px,.8fr);gap:18px;align-items:start}.card{padding:17px;border-radius:22px;background:white;border:1px solid #e6def4;box-shadow:0 8px 24px #38106b0b}.preview{overflow:hidden;border-radius:14px;background-color:#fff;background-image:linear-gradient(45deg,#eee9f4 25%,transparent 25%),linear-gradient(-45deg,#eee9f4 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#eee9f4 75%),linear-gradient(-45deg,transparent 75%,#eee9f4 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}h2{font-size:22px;margin:0 0 8px}.muted{font-size:14px;color:#625577}.button{display:block;width:100%;border:0;border-radius:12px;padding:13px 10px;font:inherit;font-weight:700;text-align:center;cursor:pointer;background:#6031c6;color:white;margin:12px 0}.secondary{background:#eee7ff;color:#452093}.download{background:#ffda45;color:#29164c}.button:disabled{opacity:.45;cursor:default}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}label:focus-within,button:focus-visible,input:focus-visible{outline:3px solid #a282fa;outline-offset:3px}input[type=range]{width:100%;accent-color:#6031c6}.status{min-height:22px;font-size:14px;color:#57476b}.privacy{font-size:12px;color:#645873;margin-top:12px}@media(max-width:680px){.layout{grid-template-columns:1fr}.card{padding:13px}main{padding-top:16px}}
+.zoom-head,.zoom-labels{display:flex;justify-content:space-between;align-items:center}.zoom-head output{font-size:14px;font-weight:700;color:#6031c6}.zoom-labels{font-size:12px;color:#625577;margin-bottom:12px}.zoom-labels span{flex:1}.zoom-labels span:nth-child(2){text-align:center}.zoom-labels span:last-child{text-align:right}
 </style>
 </head>
 <body>
@@ -17,7 +18,9 @@
 <h2>ছবি নির্বাচন করুন</h2>
 <p class="muted">JPG, PNG বা WebP ছবি ব্যবহার করুন। সর্বোচ্চ ২০ MB।</p>
 <label class="button">ছবি আপলোড করুন<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
-<label for="zoom">ছবির আকার</label><input id="zoom" type="range" min=".7" max="2.5" step=".01" value="1" disabled>
+<div class="zoom-head"><label for="zoom">ছবির আকার</label><output id="zoomValue" for="zoom">100%</output></div>
+<input id="zoom" type="range" min="-100" max="100" step="1" value="0" aria-label="ছবির Zoom" disabled>
+<div class="zoom-labels"><span>− ছোট</span><span>স্বাভাবিক</span><span>বড় +</span></div>
 <button id="reset" class="button secondary" disabled>অবস্থান ঠিক করুন</button>
 <button id="save" class="button download" disabled>HD ছবি ডাউনলোড</button>
 <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -75,7 +78,7 @@ function draw(){
  if(frame.complete&&frame.naturalWidth)ctx.drawImage(frame,0,0,S,S);
 }
 function center(){
- scale=1;zoom.value=1;
+ scale=1;zoom.value=0;document.getElementById("zoomValue").textContent="100%";zoom.setAttribute("aria-valuetext","100%");
  if(photo){x=(S-photo.naturalWidth*base())/2;y=(S-photo.naturalHeight*base())/2;clamp()}
  draw();
 }
@@ -89,7 +92,14 @@ file.addEventListener('change',async()=>{
  catch(e){if(token===serial)status.textContent='ছবিটি খোলা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'}
  finally{URL.revokeObjectURL(url);if(token===serial)file.value=''}
 });
-zoom.addEventListener('input',()=>{if(!photo)return;const old=scale;scale=Number(zoom.value);const ratio=scale/old;x=S/2-(S/2-x)*ratio;y=S/2-(S/2-y)*ratio;draw()});
+zoom.addEventListener('input',()=>{
+ if(!photo)return;
+ const old=scale,v=Number(zoom.value);
+ scale=v<0?Math.pow(.35,-v/100):Math.pow(2.5,v/100);
+ const percent=Math.round(scale*100)+'%';
+ document.getElementById('zoomValue').textContent=percent;zoom.setAttribute('aria-valuetext',percent);
+ const ratio=scale/old;x=S/2-(S/2-x)*ratio;y=S/2-(S/2-y)*ratio;draw();
+});
 reset.onclick=center;
 canvas.addEventListener('pointerdown',e=>{if(!photo)return;drag={id:e.pointerId,px:e.clientX,py:e.clientY,x,y};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const k=S/canvas.getBoundingClientRect().width;x=drag.x+(e.clientX-drag.px)*k;y=drag.y+(e.clientY-drag.py)*k;draw()});
